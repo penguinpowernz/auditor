@@ -65,8 +65,16 @@ func main() {
 
 	go func() {
 		for m := range rootEtcMatches {
-			fmt.Printf("ROOT→/etc/ match in event %d  (matched record: %s)\n",
-				m.Event.ID, m.MatchedRecord.Type)
+			// Use strongly-typed models to access fields
+			syscallRecs := m.Event.RecordsByType(auditor.RecordTypeSyscall)
+			if len(syscallRecs) > 0 {
+				model := syscallRecs[0].EventModel().(auditor.SyscallModel)
+				fmt.Printf("ROOT→/etc/ match in event %d: UID=%s PID=%s Exe=%s\n",
+					m.Event.ID, model.UID(), model.PID(), model.Exe())
+			} else {
+				fmt.Printf("ROOT→/etc/ match in event %d  (matched record: %s)\n",
+					m.Event.ID, m.MatchedRecord.Type)
+			}
 		}
 	}()
 

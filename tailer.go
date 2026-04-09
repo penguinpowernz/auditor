@@ -160,17 +160,45 @@ func (t *Tailer) Run(ctx context.Context) {
 	// of whether more records might still be coming.
 	deadlines := make(map[uint64]time.Time)
 
-	scanner := bufio.NewScanner(f)
+	reader := bufio.NewReader(f)
 	pollTicker := time.NewTicker(t.opts.PollInterval)
 	defer pollTicker.Stop()
 
 	for {
 		// ── Drain all lines currently available in the file ──────────────────
-		for scanner.Scan() {
-			line := scanner.Text()
+		for {
+			line, err := reader.ReadString('\n')
+			if err != nil {
+				if err == io.EOF {
+					// Hit EOF — no more data available right now.
+					// Process any partial line we got before EOF.
+					if len(line) > 0 && strings.TrimSpace(line) != "" {
+						if rec, parseErr := parseLine(line); parseErr == nil {
+							ev, exists := pending[rec.EventID]
+							if !exists {
+								ev = &Event{
+									ID:        rec.EventID,
+									Timestamp: rec.Timestamp,
+								}
+								pending[rec.EventID] = ev
+								deadlines[rec.EventID] = time.Now().Add(t.opts.FlushTimeout)
+							}
+							ev.Records = append(ev.Records, rec)
+						}
+					}
+					break // Exit inner loop, will wait for next poll
+				}
+				// Real error, not just EOF
+				t.errCh <- fmt.Errorf("read: %w", err)
+				return
+			}
+
+			// Got a complete line
+			line = strings.TrimSuffix(line, "\n")
 			if strings.TrimSpace(line) == "" {
 				continue
 			}
+
 			rec, err := parseLine(line)
 			if err != nil {
 				// Skip malformed lines — partial writes during log rotation
@@ -189,16 +217,6 @@ func (t *Tailer) Run(ctx context.Context) {
 			}
 			ev.Records = append(ev.Records, rec)
 		}
-
-		if err := scanner.Err(); err != nil {
-			t.errCh <- fmt.Errorf("scan: %w", err)
-			return
-		}
-		// bufio.Scanner returns false both at EOF and on error. After a real
-		// EOF the underlying reader can produce more data as the file grows.
-		// We simply fall through to the select below, wait for the next poll
-		// tick, and then the outer for loop will call scanner.Scan() again —
-		// bufio.Scanner transparently continues reading from where it stopped.
 
 		// ── Flush events whose deadline has expired ──────────────────────────
 		now := time.Now()
