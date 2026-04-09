@@ -304,3 +304,276 @@ func TestPathGetterInterface(t *testing.T) {
 		t.Errorf("Nametype() = %q, want %q", got, "NORMAL")
 	}
 }
+
+func TestAnomAbendModel(t *testing.T) {
+	rec := &Record{
+		Type:      RecordTypeAnomAbend,
+		EventID:   329878,
+		Timestamp: time.Now(),
+		Fields: map[string]string{
+			"auid": "1000",
+			"uid":  "1000",
+			"gid":  "1000",
+			"ses":  "5",
+			"pid":  "2850162",
+			"comm": "workrave",
+			"exe":  "/usr/bin/workrave",
+			"sig":  "11",
+			"res":  "1",
+		},
+	}
+
+	model := rec.EventModel().(AnomAbendModel)
+
+	if got := model.UID(); got != "1000" {
+		t.Errorf("UID() = %q, want %q", got, "1000")
+	}
+	if got := model.PID(); got != "2850162" {
+		t.Errorf("PID() = %q, want %q", got, "2850162")
+	}
+	if got := model.Comm(); got != "workrave" {
+		t.Errorf("Comm() = %q, want %q", got, "workrave")
+	}
+	if got := model.Exe(); got != "/usr/bin/workrave" {
+		t.Errorf("Exe() = %q, want %q", got, "/usr/bin/workrave")
+	}
+	if got := model.Sig(); got != "11" {
+		t.Errorf("Sig() = %q, want %q", got, "11")
+	}
+	if got := model.Res(); got != "1" {
+		t.Errorf("Res() = %q, want %q", got, "1")
+	}
+}
+
+func TestAVCModel(t *testing.T) {
+	rec := &Record{
+		Type:      RecordTypeAVC,
+		EventID:   12345,
+		Timestamp: time.Now(),
+		Fields: map[string]string{
+			"scontext": "system_u:system_r:httpd_t:s0",
+			"tcontext": "system_u:object_r:httpd_sys_content_t:s0",
+			"tclass":   "file",
+			"perms":    "read",
+			"pid":      "1234",
+			"comm":     "httpd",
+			"denied":   "write",
+		},
+	}
+
+	model := rec.EventModel().(AVCModel)
+
+	if got := model.Scontext(); got != "system_u:system_r:httpd_t:s0" {
+		t.Errorf("Scontext() = %q, want %q", got, "system_u:system_r:httpd_t:s0")
+	}
+	if got := model.Tclass(); got != "file" {
+		t.Errorf("Tclass() = %q, want %q", got, "file")
+	}
+	if got := model.Comm(); got != "httpd" {
+		t.Errorf("Comm() = %q, want %q", got, "httpd")
+	}
+}
+
+func TestSockadrModel(t *testing.T) {
+	rec := &Record{
+		Type:      RecordTypeSockaddr,
+		EventID:   12345,
+		Timestamp: time.Now(),
+		Fields: map[string]string{
+			"saddr": "02001F907F0000010000000000000000",
+		},
+	}
+
+	model := rec.EventModel().(SockadrModel)
+
+	if got := model.Saddr(); got != "02001F907F0000010000000000000000" {
+		t.Errorf("Saddr() = %q, want %q", got, "02001F907F0000010000000000000000")
+	}
+}
+
+func TestUserAuthModel(t *testing.T) {
+	rec := &Record{
+		Type:      RecordTypeUserAuth,
+		EventID:   12345,
+		Timestamp: time.Now(),
+		Fields: map[string]string{
+			"uid":      "1000",
+			"acct":     "user",
+			"exe":      "/usr/bin/sudo",
+			"hostname": "localhost",
+			"addr":     "192.168.1.100",
+			"terminal": "pts/0",
+			"res":      "success",
+		},
+	}
+
+	model := rec.EventModel().(UserAuthModel)
+
+	if got := model.UID(); got != "1000" {
+		t.Errorf("UID() = %q, want %q", got, "1000")
+	}
+	if got := model.ACCT(); got != "user" {
+		t.Errorf("ACCT() = %q, want %q", got, "user")
+	}
+	if got := model.Exe(); got != "/usr/bin/sudo" {
+		t.Errorf("Exe() = %q, want %q", got, "/usr/bin/sudo")
+	}
+	if got := model.Res(); got != "success" {
+		t.Errorf("Res() = %q, want %q", got, "success")
+	}
+}
+
+func TestUserCmdModel(t *testing.T) {
+	rec := &Record{
+		Type:      RecordTypeUserCmd,
+		EventID:   12345,
+		Timestamp: time.Now(),
+		Fields: map[string]string{
+			"uid":  "1000",
+			"pid":  "12345",
+			"exe":  "/usr/bin/sudo",
+			"comm": "sudo",
+			"cmd":  "apt-get update",
+			"res":  "success",
+		},
+	}
+
+	model := rec.EventModel().(UserCmdModel)
+
+	if got := model.UID(); got != "1000" {
+		t.Errorf("UID() = %q, want %q", got, "1000")
+	}
+	if got := model.PID(); got != "12345" {
+		t.Errorf("PID() = %q, want %q", got, "12345")
+	}
+	if got := model.Cmd(); got != "apt-get update" {
+		t.Errorf("Cmd() = %q, want %q", got, "apt-get update")
+	}
+}
+
+func TestTTYModel(t *testing.T) {
+	rec := &Record{
+		Type:      RecordTypeTTY,
+		EventID:   12345,
+		Timestamp: time.Now(),
+		Fields: map[string]string{
+			"uid":  "0",
+			"pid":  "1234",
+			"comm": "bash",
+			"data": "ls -la",
+		},
+	}
+
+	model := rec.EventModel().(TTYModel)
+
+	if got := model.UID(); got != "0" {
+		t.Errorf("UID() = %q, want %q", got, "0")
+	}
+	if got := model.Data(); got != "ls -la" {
+		t.Errorf("Data() = %q, want %q", got, "ls -la")
+	}
+}
+
+func TestConfigChangeModel(t *testing.T) {
+	rec := &Record{
+		Type:      RecordTypeConfigChange,
+		EventID:   12345,
+		Timestamp: time.Now(),
+		Fields: map[string]string{
+			"auid": "1000",
+			"op":   "add_rule",
+			"key":  "sshd_config",
+			"list": "4",
+			"res":  "1",
+		},
+	}
+
+	model := rec.EventModel().(ConfigChangeModel)
+
+	if got := model.Auid(); got != "1000" {
+		t.Errorf("Auid() = %q, want %q", got, "1000")
+	}
+	if got := model.Op(); got != "add_rule" {
+		t.Errorf("Op() = %q, want %q", got, "add_rule")
+	}
+	if got := model.Key(); got != "sshd_config" {
+		t.Errorf("Key() = %q, want %q", got, "sshd_config")
+	}
+}
+
+func TestDaemonModel(t *testing.T) {
+	rec := &Record{
+		Type:      RecordTypeDaemonStart,
+		EventID:   12345,
+		Timestamp: time.Now(),
+		Fields: map[string]string{
+			"auid": "0",
+			"pid":  "1",
+			"subj": "system_u:system_r:auditd_t:s0",
+			"res":  "success",
+		},
+	}
+
+	model := rec.EventModel().(DaemonModel)
+
+	if got := model.Auid(); got != "0" {
+		t.Errorf("Auid() = %q, want %q", got, "0")
+	}
+	if got := model.PID(); got != "1" {
+		t.Errorf("PID() = %q, want %q", got, "1")
+	}
+	if got := model.Res(); got != "success" {
+		t.Errorf("Res() = %q, want %q", got, "success")
+	}
+}
+
+func TestSystemEventModel(t *testing.T) {
+	rec := &Record{
+		Type:      RecordTypeSystemBoot,
+		EventID:   12345,
+		Timestamp: time.Now(),
+		Fields: map[string]string{
+			"hostname": "server1",
+			"addr":     "192.168.1.10",
+			"terminal": "tty1",
+			"res":      "success",
+		},
+	}
+
+	model := rec.EventModel().(SystemEventModel)
+
+	if got := model.Hostname(); got != "server1" {
+		t.Errorf("Hostname() = %q, want %q", got, "server1")
+	}
+	if got := model.Res(); got != "success" {
+		t.Errorf("Res() = %q, want %q", got, "success")
+	}
+}
+
+func TestServiceModel(t *testing.T) {
+	rec := &Record{
+		Type:      RecordTypeServiceStart,
+		EventID:   12345,
+		Timestamp: time.Now(),
+		Fields: map[string]string{
+			"uid":  "0",
+			"pid":  "1234",
+			"comm": "systemd",
+			"exe":  "/usr/lib/systemd/systemd",
+			"unit": "nginx.service",
+			"res":  "success",
+		},
+	}
+
+	model := rec.EventModel().(ServiceModel)
+
+	if got := model.UID(); got != "0" {
+		t.Errorf("UID() = %q, want %q", got, "0")
+	}
+	if got := model.Unit(); got != "nginx.service" {
+		t.Errorf("Unit() = %q, want %q", got, "nginx.service")
+	}
+	if got := model.Res(); got != "success" {
+		t.Errorf("Res() = %q, want %q", got, "success")
+	}
+}
